@@ -62,3 +62,8 @@ phishnet-*-firefox.zip
 
 # Demo video artifact
 *.mp4
+
+# AI session transcripts
+*session*.md
+code cyan phishnet.md
+.claude/
