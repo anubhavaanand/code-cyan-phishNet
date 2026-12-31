@@ -508,12 +508,18 @@
         else stats.uncertain++;
 
         const newRecord = {
-          id: Date.now(),
+          // A scan id, not a wall-clock value: two scans in the same
+          // millisecond used to collide and collapse into one history row.
+          id: (typeof crypto !== 'undefined' && crypto.randomUUID)
+            ? crypto.randomUUID()
+            : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`,
           subject: (emailContent.subject || 'No Subject').slice(0, 80),
           sender: emailContent.sender?.email || emailContent.sender?.domain || 'Unknown',
           label: result.label,
           confidence: Math.round((result.confidence || 0) * 100),
-          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+          // ISO so entries from different days stay distinguishable; the
+          // popup formats it with toLocaleTimeString.
+          timestamp: new Date().toISOString()
         };
 
         const updatedHistory = [newRecord, ...history.slice(0, 19)]; // Keep latest 20
