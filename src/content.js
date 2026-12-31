@@ -44,6 +44,11 @@
   // re-running inference.
   const renderedResults = new Map();
   let activeSettings = { autoScan: true, sensitivityThreshold: 0.7, highlightLinks: true, showTooltip: true };
+  // Serialises the scan-history read-modify-write below. Without it, two scans
+  // finishing at the same time both read the same counter, each increment it,
+  // and the second set() overwrites the first — losing one total and one
+  // history entry.
+  let historyWriteQueue = Promise.resolve();
   const MAX_TRACKED_IDS = 50;
   // Long enough that a signature or footer does not push the real content past
   // the cut. The model still truncates to its own token budget.
@@ -496,36 +501,46 @@
   function logScanRecord(emailContent, result) {
     if (!chrome.storage?.local) return;
 
-    try {
-      chrome.storage.local.get(['scanHistory', 'scanStats'], (data) => {
-        const history = data.scanHistory || [];
-        const stats = data.scanStats || { total: 0, phishing: 0, safe: 0, uncertain: 0, trusted: 0 };
+    // Queue every update behind the previous one so the get -> set pair below
+    // is serialised. A scan that finishes while another write is in flight
+    // waits its turn instead of racing it.
+    historyWriteQueue = historyWriteQueue
+      .then(() => new Promise((resolve) => {
+        chrome.storage.local.get(['scanHistory', 'scanStats'], (data) => {
+          try {
+            const history = data.scanHistory || [];
+            const stats = data.scanStats || { total: 0, phishing: 0, safe: 0, uncertain: 0, trusted: 0 };
 
-        stats.total++;
-        if (result.label === 'phishing_email') stats.phishing++;
-        else if (result.label === 'legitimate_email') stats.safe++;
-        else if (result.label === 'trusted') stats.trusted++;
-        else stats.uncertain++;
+            stats.total++;
+            if (result.label === 'phishing_email') stats.phishing++;
+            else if (result.label === 'legitimate_email') stats.safe++;
+            else if (result.label === 'trusted') stats.trusted++;
+            else stats.uncertain++;
 
-        const newRecord = {
-          // A scan id, not a wall-clock value: two scans in the same
-          // millisecond used to collide and collapse into one history row.
-          id: (typeof crypto !== 'undefined' && crypto.randomUUID)
-            ? crypto.randomUUID()
-            : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`,
-          subject: (emailContent.subject || 'No Subject').slice(0, 80),
-          sender: emailContent.sender?.email || emailContent.sender?.domain || 'Unknown',
-          label: result.label,
-          confidence: Math.round((result.confidence || 0) * 100),
-          // ISO so entries from different days stay distinguishable; the
-          // popup formats it with toLocaleTimeString.
-          timestamp: new Date().toISOString()
-        };
+            const newRecord = {
+              // A scan id, not a wall-clock value: two scans in the same
+              // millisecond used to collide and collapse into one history row.
+              id: (typeof crypto !== 'undefined' && crypto.randomUUID)
+                ? crypto.randomUUID()
+                : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`,
+              subject: (emailContent.subject || 'No Subject').slice(0, 80),
+              sender: emailContent.sender?.email || emailContent.sender?.domain || 'Unknown',
+              label: result.label,
+              confidence: Math.round((result.confidence || 0) * 100),
+              // ISO so entries from different days stay distinguishable; the
+              // popup formats it with toLocaleTimeString.
+              timestamp: new Date().toISOString()
+            };
 
-        const updatedHistory = [newRecord, ...history.slice(0, 19)]; // Keep latest 20
-        chrome.storage.local.set({ scanHistory: updatedHistory, scanStats: stats }).catch(() => {});
-      });
-    } catch (e) {}
+            const updatedHistory = [newRecord, ...history.slice(0, 19)]; // Keep latest 20
+            chrome.storage.local.set({ scanHistory: updatedHistory, scanStats: stats })
+              .then(resolve, resolve);
+          } catch (e) {
+            resolve();
+          }
+        });
+      }))
+      .catch(() => {});
   }
 
   /**
