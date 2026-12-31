@@ -31,7 +31,11 @@
     urlShorteners: ['bit.ly', 'tinyurl.com', 'goo.gl', 't.co']
   };
 
-  const HIGH_PROFILE_BRANDS = [
+  // Brands come from the shared threat lists so the detector and the content
+  // script cannot drift apart, the same way TLDs and shorteners already do.
+  // The inline list is only a fallback for a context that loaded this file
+  // without threat-lists.js.
+  const HIGH_PROFILE_BRANDS = sharedLists?.brands || [
     'paypal','microsoft','google','amazon','apple','netflix','chase',
     'wellsfargo','bankofamerica','citibank','coinbase','binance','dhl',
     'fedex','usps','ups','facebook','instagram','twitter','linkedin',
@@ -79,7 +83,9 @@
     'com.sg','com.tr','co.za','com.my','co.kr'
   ]);
 
-  const KNOWN_OFFICIAL_DOMAINS = new Set([
+  // Official registrable domains come from the shared lists too; the inline
+  // copy survives only as a fallback.
+  const KNOWN_OFFICIAL_DOMAINS = new Set(sharedLists?.officialDomains || [
     'microsoftonline.com','live.com','office.com','outlook.com','msn.com',
     'windowsupdate.com','googlemail.com','youtube.com','gmail.com','youtu.be'
   ]);
