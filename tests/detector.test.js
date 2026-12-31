@@ -56,6 +56,14 @@ describe('homograph detection', () => {
     assert.equal(detectHomographAttack('github.com'), false);
   });
 
+  test('flags Greek homographs regardless of label length', () => {
+    // The old rule required length > 4, so a short mixed label slipped through.
+    // Greek homoglyphs are just as deceptive in a short label.
+    assert.equal(detectHomographAttack('α.co'), true);     // 4 chars — missed before
+    assert.equal(detectHomographAttack('а.com'), true);    // 5 chars
+    assert.equal(detectHomographAttack('pаy.com'), true);  // 7 chars
+  });
+
   test('handles punctuation-free and empty input without throwing', () => {
     assert.equal(typeof detectHomographAttack(''), 'boolean');
     assert.equal(typeof detectHomographAttack('localhost'), 'boolean');
