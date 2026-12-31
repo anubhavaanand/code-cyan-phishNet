@@ -268,7 +268,15 @@ function loadStatsAndHistory() {
           tag.className = 'history-tag ' + (isPhish ? 'phishing' : (isTrusted ? 'trusted' : (isSafe ? 'safe' : 'uncertain')));
           tag.textContent = isTrusted ? 'Trusted' : (isPhish ? 'Phish' : (isSafe ? 'Safe' : 'Uncertain'));
 
+          // Records store an ISO timestamp; older ones stored a bare clock
+          // time, which is still shown as-is.
+          const time = document.createElement('span');
+          time.className = 'history-time';
+          const ts = typeof item.timestamp === 'string' ? item.timestamp : '';
+          time.textContent = ts ? (ts.includes('T') ? new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ts) : '';
+
           row.appendChild(sub);
+          row.appendChild(time);
           row.appendChild(tag);
           historyList.appendChild(row);
         });
