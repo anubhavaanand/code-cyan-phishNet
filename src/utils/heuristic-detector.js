@@ -414,8 +414,11 @@ function isPrivateIpv6Address(host) {
     const s = String(str).toLowerCase();
     if (hasInvisible(s)) return true;
     const hasLatin = LATIN_REGEX.test(s);
-    const mixedScript = (hasLatin && CYRILLIC_REGEX.test(s)) ||
-                        (hasLatin && GREEK_REGEX.test(s) && s.length > 4);
+    // Both scripts are flagged on the same rule. An earlier Greek-specific
+    // `length > 4` gate let a short mixed-script label through for no stated
+    // reason — Greek homoglyphs are no less spoofy in a 3-character label.
+    const mixedScript = hasLatin &&
+                        (CYRILLIC_REGEX.test(s) || GREEK_REGEX.test(s));
     if (mixedScript) return true;
     return punycodeSpoofsBrand(s);
   }
