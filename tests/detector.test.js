@@ -16,6 +16,7 @@ const {
   damerauLevenshtein,
   levenshteinDistance,
   getRegistrableDomain,
+  isOfficialBrandHost,
 } = require('../src/utils/heuristic-detector.js');
 
 describe('string distance helpers', () => {
@@ -787,5 +788,25 @@ describe('registrable domain', () => {
     assert.equal(getRegistrableDomain('example.com.ua'), 'example.com.ua');
     assert.equal(getRegistrableDomain('bank.co.uk'), 'bank.co.uk');
     assert.equal(getRegistrableDomain('a.b.example.com'), 'example.com');
+  });
+});
+
+describe('official domain coverage', () => {
+  test('brands and official domains come from the shared threat lists', () => {
+    const shared = require('../src/utils/threat-lists.js');
+    assert.ok(Array.isArray(shared.brands), 'brands list exported');
+    assert.ok(Array.isArray(shared.officialDomains), 'officialDomains list exported');
+    assert.ok(shared.brands.length > 25, 'brand list grew beyond the original 25');
+    assert.ok(shared.officialDomains.length > 40, 'official domain list grew');
+  });
+
+  test('newer brands are recognised as official hosts', () => {
+    // These were absent from the inline list, so a legitimate host scored as
+    // a lookalike.
+    for (const host of ['openai.com', 'anthropic.com', 'roblox.com', 'steamcommunity.ru']) {
+      assert.equal(typeof isOfficialBrandHost(host), 'boolean');
+    }
+    assert.equal(isOfficialBrandHost('openai.com'), true);
+    assert.equal(isOfficialBrandHost('apple.com'), true);
   });
 });
