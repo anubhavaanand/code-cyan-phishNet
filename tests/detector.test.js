@@ -15,6 +15,7 @@ const {
   skeleton,
   damerauLevenshtein,
   levenshteinDistance,
+  getRegistrableDomain,
 } = require('../src/utils/heuristic-detector.js');
 
 describe('string distance helpers', () => {
@@ -774,5 +775,17 @@ describe('heuristicDetect — robustness', () => {
     assert.ok(Array.isArray(result.attachments));
     assert.equal(result.links[0].suspicious, true);
     assert.equal(result.attachments[0].dangerous, true);
+  });
+});
+
+
+describe('registrable domain', () => {
+  test('keeps the label before a second-level ccTLD', () => {
+    // A suffix missing from MULTI_PART_SUFFIXES made `evil.com.tw` look like
+    // its registrable domain was `com.tw`.
+    assert.equal(getRegistrableDomain('evil.com.tw'), 'evil.com.tw');
+    assert.equal(getRegistrableDomain('example.com.ua'), 'example.com.ua');
+    assert.equal(getRegistrableDomain('bank.co.uk'), 'bank.co.uk');
+    assert.equal(getRegistrableDomain('a.b.example.com'), 'example.com');
   });
 });
