@@ -21,7 +21,7 @@ function createChromeMock(options = {}) {
   const sentMessages = [];
   const tabMessages = [];
   const tabsVisible = [];
-  const offscreenState = { exists: false, created: 0, closed: 0, createError: null };
+  const offscreenState = { exists: false, created: 0, closed: 0, createError: null, lastReason: null };
 
   const clone = (v) => (v === undefined ? v : JSON.parse(JSON.stringify(v)));
 
@@ -127,10 +127,11 @@ function createChromeMock(options = {}) {
 
     offscreen: {
       hasDocument: async () => offscreenState.exists,
-      createDocument: async () => {
+      createDocument: async (args) => {
         if (options.offscreenCreateError) throw new Error(options.offscreenCreateError);
         offscreenState.exists = true;
         offscreenState.created++;
+        offscreenState.lastReason = args?.reasons ?? null;
       },
       closeDocument: async () => {
         offscreenState.exists = false;

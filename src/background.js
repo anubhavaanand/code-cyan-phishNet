@@ -210,7 +210,11 @@ async function createOffscreenDocument() {
 
     await chrome.offscreen.createDocument({
       url: chrome.runtime.getURL('public/offscreen.html'),
-      reasons: ['LOCAL_STORAGE', 'WORKERS'],
+      // WORKERS is what inference needs. LOCAL_STORAGE was listed alongside
+      // it, but the offscreen document only reads chrome.storage.session (for
+      // the warm-up flag), never DOM localStorage — an over-scoped reason
+      // invites a store-review rejection.
+      reasons: ['WORKERS'],
       justification: 'Run Transformers.js model inference in isolated context'
     });
 
