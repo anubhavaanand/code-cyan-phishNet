@@ -42,6 +42,13 @@ describe('service worker bootstrap', () => {
     assert.equal(mock.offscreenState.created, 1);
     assert.ok(res);
   });
+
+  it('requests only the WORKERS offscreen reason', async () => {
+    // Inference needs WORKERS. LOCAL_STORAGE used to be requested too, but the
+    // offscreen document never touches DOM localStorage.
+    await send({ type: 'GET_STATUS' });
+    assert.deepEqual(mock.offscreenState.lastReason, ['WORKERS']);
+  });
 });
 
 describe('GET_STATUS / GET_SETTINGS', () => {
